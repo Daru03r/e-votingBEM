@@ -300,17 +300,33 @@ class AdminVoterController extends Controller
             ->with('success', "Import DPT selesai: {$importedCount} pemilih ditambahkan, {$skipped} baris dilewati (kosong/duplikat).");
     }
 
-    // Download Template CSV DPT
+    // Download Template CSV DPT (berisi seluruh data mahasiswa terdaftar, atau contoh jika masih kosong)
     public function downloadTemplate()
     {
-        return response()->streamDownload(function () {
+        $students = User::where('role', 'user')->orderBy('nim', 'asc')->get();
+
+        return response()->streamDownload(function () use ($students) {
             $handle = fopen('php://output', 'w');
             fwrite($handle, "\xEF\xBB\xBF");
             fputcsv($handle, ['nim', 'nama', 'kelas', 'jurusan', 'password']);
-            fputcsv($handle, ['2024002', 'Siti Aminah', 'TI-1A', 'Teknik Informatika', 'rahasia123']);
-            fputcsv($handle, ['2024003', 'Andi Pratama', 'SI-2B', 'Sistem Informasi', '']);
+
+            if ($students->isEmpty()) {
+                fputcsv($handle, ['2024002', 'Siti Aminah', 'TI-1A', 'Teknik Informatika', 'rahasia123']);
+                fputcsv($handle, ['2024003', 'Andi Pratama', 'SI-2B', 'Sistem Informasi', '']);
+            } else {
+                foreach ($students as $student) {
+                    fputcsv($handle, [
+                        $student->nim,
+                        $student->name,
+                        $student->kelas ?? '',
+                        $student->jurusan ?? '',
+                        '',
+                    ]);
+                }
+            }
+
             fclose($handle);
-        }, 'template-dpt-evoting.csv', [
+        }, 'data-mahasiswa-dpt-evoting.csv', [
             'Content-Type' => 'text/csv; charset=UTF-8',
         ]);
     }

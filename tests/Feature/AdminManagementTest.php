@@ -229,6 +229,11 @@ class AdminManagementTest extends TestCase
             ->assertHeader('content-type', 'text/csv; charset=UTF-8');
 
         $this->actingAs($admin)
+            ->get(route('admin.voters.template'))
+            ->assertStatus(200)
+            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+
+        $this->actingAs($admin)
             ->get(route('admin.report'))
             ->assertStatus(200)
             ->assertSee('Berita Acara Rekapitulasi Hasil Suara');
