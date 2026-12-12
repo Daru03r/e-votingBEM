@@ -98,7 +98,7 @@ class AdminController extends Controller
 
             $kelasList = $allStudents->pluck('kelas')
                 ->filter()
-                ->unique()
+                ->unique(fn ($k) => mb_strtolower((string) $k))
                 ->sort()
                 ->values();
         }

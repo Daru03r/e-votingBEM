@@ -43,8 +43,15 @@
 
         <form action="{{ route('admin.voters.import') }}" method="POST" enctype="multipart/form-data" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
             @csrf
-            <input type="text" name="default_kelas" placeholder="Kelas (opsional, mis. TI-1A)"
-                   class="px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-44">
+            <input type="text" name="default_kelas" list="kelasPresetOptions" placeholder="Kelas (mis. Reguler B / TI-1A)"
+                   class="px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-48">
+            <datalist id="kelasPresetOptions">
+                <option value="Reguler B">
+                <option value="Reguler A">
+                <option value="Karyawan">
+                <option value="TI-1A">
+                <option value="SI-1A">
+            </datalist>
             <input type="file" name="csv_file" accept=".csv,.txt,text/csv" required
                    class="text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 border border-slate-300 rounded-xl p-1.5 cursor-pointer">
             <button type="submit"

@@ -239,8 +239,8 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">Kelas</label>
-                            <input id="editVoterKelas" type="text" name="kelas" required
-                                   placeholder="Contoh: TI-1A"
+                            <input id="editVoterKelas" type="text" name="kelas" list="kelasPresetOptions" required
+                                   placeholder="Contoh: Reguler B / TI-1A"
                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
                         <div>

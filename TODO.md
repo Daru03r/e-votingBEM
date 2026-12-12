@@ -27,7 +27,7 @@ Daftar progres, perbaikan bug, dan rencana pengembangan aplikasi **E-Voting BEM*
   - [x] Ringkasan statistik & tingkat partisipasi DPT (`admin/partials/stats.blade.php`)
   - [x] Grafik persentase suara, export CSV (Suara & DPT), dan cetak Berita Acara KPUM (`admin/report.blade.php`)
   - [x] Tambah, edit (modal), dan hapus kandidat termasuk upload & hapus foto (`AdminController`)
-  - [x] Manajemen DPT lengkap (import CSV format SIAKAD `No.;NIM;Nama;Program Studi` maupun `nim,nama,kelas,jurusan,password`, unduh template, data kelas & jurusan Teknik Informatika / Sistem Informasi, pencarian & filter status, reset password, dan `Reset Vote`) (`AdminVoterController`)
+  - [x] Manajemen DPT lengkap (import CSV format SIAKAD `No.;NIM;Nama;Program Studi` maupun `nim,nama,kelas,jurusan,password`, unduh template, pilihan kelas termasuk `Reguler B` & jurusan Teknik Informatika / Sistem Informasi, pencarian & filter status, reset password, dan `Reset Vote`) (`AdminVoterController`)
   - [x] Penyajian foto kandidat melalui route media Laravel `/media/candidates/{filename}` agar bebas kendala symlink Apache XAMPP (`Candidate::photoUrl`)
 
 ---
