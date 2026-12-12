@@ -300,34 +300,68 @@ class AdminVoterController extends Controller
             ->with('success', "Import DPT selesai: {$importedCount} pemilih ditambahkan, {$skipped} baris dilewati (kosong/duplikat).");
     }
 
-    // Download Template CSV DPT (berisi seluruh data mahasiswa terdaftar, atau contoh jika masih kosong)
+    // Download Data Seluruh Mahasiswa DPT per Kelas dalam format Excel (.xls) berwarna
     public function downloadTemplate()
     {
-        $students = User::where('role', 'user')->orderBy('nim', 'asc')->get();
+        $students = User::with('vote.candidate')
+            ->where('role', 'user')
+            ->orderBy('kelas', 'asc')
+            ->orderBy('jurusan', 'asc')
+            ->orderBy('nim', 'asc')
+            ->get();
 
         return response()->streamDownload(function () use ($students) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['nim', 'nama', 'kelas', 'jurusan', 'password']);
+            echo "\xEF\xBB\xBF";
+            echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+            echo '<head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head><body>';
+            echo '<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;">';
+
+            $renderHeader = function () {
+                echo '<tr>';
+                foreach (['NIM', 'Nama', 'Kelas', 'Jurusan', 'Status Memilih', 'Memilih Paslon'] as $col) {
+                    echo '<th style="background-color:#FACC15;color:#1E293B;font-weight:bold;text-align:center;">' . e($col) . '</th>';
+                }
+                echo '</tr>';
+            };
 
             if ($students->isEmpty()) {
-                fputcsv($handle, ['2024002', 'Siti Aminah', 'TI-1A', 'Teknik Informatika', 'rahasia123']);
-                fputcsv($handle, ['2024003', 'Andi Pratama', 'SI-2B', 'Sistem Informasi', '']);
+                $renderHeader();
+                echo '<tr><td>2024002</td><td>Siti Aminah</td><td>TI-1A</td><td>Teknik Informatika</td><td style="background-color:#FEE2E2;color:#991B1B;font-weight:bold;">Belum Memilih</td><td>-</td></tr>';
+                echo '<tr><td>2024003</td><td>Andi Pratama</td><td>SI-2B</td><td>Sistem Informasi</td><td style="background-color:#FEE2E2;color:#991B1B;font-weight:bold;">Belum Memilih</td><td>-</td></tr>';
             } else {
-                foreach ($students as $student) {
-                    fputcsv($handle, [
-                        $student->nim,
-                        $student->name,
-                        $student->kelas ?? '',
-                        $student->jurusan ?? '',
-                        '',
-                    ]);
+                $groupedByKelas = $students->groupBy(fn ($s) => $s->kelas ?: 'Belum Ada Kelas');
+
+                foreach ($groupedByKelas as $kelasName => $members) {
+                    echo '<tr><td colspan="6" style="background-color:#E2E8F0;color:#0F172A;font-weight:bold;">KELAS: ' . e($kelasName) . ' (' . $members->count() . ' Mahasiswa)</td></tr>';
+                    $renderHeader();
+
+                    foreach ($members as $student) {
+                        $candidate = $student->vote?->candidate;
+                        $hasVoted = (bool) $student->has_voted;
+                        $paslonLabel = $hasVoted && $candidate
+                            ? 'Paslon ' . $candidate->formattedNumber() . ' (' . $candidate->ketua_name . ' & ' . $candidate->wakil_name . ')'
+                            : '-';
+                        $statusStyle = $hasVoted
+                            ? 'background-color:#DCFCE7;color:#166534;font-weight:bold;'
+                            : 'background-color:#FEE2E2;color:#991B1B;font-weight:bold;';
+
+                        echo '<tr>';
+                        echo '<td style="mso-number-format:\'\\@\';">' . e($student->nim) . '</td>';
+                        echo '<td>' . e($student->name) . '</td>';
+                        echo '<td>' . e($student->kelas ?? '-') . '</td>';
+                        echo '<td>' . e($student->jurusan ?? '-') . '</td>';
+                        echo '<td style="' . $statusStyle . '">' . ($hasVoted ? 'Sudah Memilih' : 'Belum Memilih') . '</td>';
+                        echo '<td>' . e($paslonLabel) . '</td>';
+                        echo '</tr>';
+                    }
+
+                    echo '<tr><td colspan="6" style="border:none;height:12px;"></td></tr>';
                 }
             }
 
-            fclose($handle);
-        }, 'data-mahasiswa-dpt-evoting.csv', [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+            echo '</table></body></html>';
+        }, 'data-mahasiswa-dpt-evoting.xls', [
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);
     }
 }

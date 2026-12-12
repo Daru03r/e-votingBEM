@@ -33,7 +33,7 @@
                 <h2 class="text-base font-extrabold text-slate-900">Import Daftar Pemilih Tetap (CSV)</h2>
                 <a href="{{ route('admin.voters.template') }}"
                    class="text-xs font-bold text-indigo-600 hover:text-indigo-800 underline">
-                    Unduh Seluruh Data Mahasiswa (CSV)
+                    Unduh Seluruh Data Mahasiswa (Excel)
                 </a>
             </div>
             <p class="text-xs text-slate-500 mt-1.5 leading-relaxed">
