@@ -40,13 +40,22 @@
                 </div>
             </div>
 
-            <a href="{{ route('dashboard') }}"
-               class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 px-3.5 py-2 rounded-lg bg-white border border-slate-300 transition-colors shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12" />
-                </svg>
-                <span>Kembali<span class="hidden sm:inline"> ke Dashboard</span></span>
-            </a>
+            <div class="flex items-center gap-2 shrink-0">
+                @if (auth()->user()->isAdmin())
+                    <a href="{{ route('admin.dashboard') }}"
+                       class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-lg transition-colors">
+                        <span>← Panel Admin</span>
+                    </a>
+                @endif
+
+                <a href="{{ route('dashboard') }}"
+                   class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 px-3.5 py-2 rounded-lg bg-white border border-slate-300 transition-colors shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 17l-5-5m0 0l5-5m-5 5h12" />
+                    </svg>
+                    <span>Kembali<span class="hidden sm:inline"> ke Dashboard</span></span>
+                </a>
+            </div>
         </div>
     </header>
 
