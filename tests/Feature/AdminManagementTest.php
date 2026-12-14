@@ -221,7 +221,7 @@ class AdminManagementTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.export.results'))
             ->assertStatus(200)
-            ->assertHeader('content-type', 'text/csv; charset=UTF-8');
+            ->assertHeader('content-type', 'application/vnd.ms-excel; charset=UTF-8');
 
         $this->actingAs($admin)
             ->get(route('admin.export.voters'))

@@ -10,11 +10,7 @@
         <div class="flex flex-wrap items-center gap-2">
             <a href="{{ route('admin.export.results') }}"
                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition-colors">
-                Export Suara (CSV)
-            </a>
-            <a href="{{ route('admin.export.voters') }}"
-               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition-colors">
-                Export DPT (CSV)
+                Export Rekap Suara (Excel)
             </a>
             <a href="{{ route('admin.report') }}" target="_blank"
                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition-colors">

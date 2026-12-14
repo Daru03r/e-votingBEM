@@ -322,35 +322,85 @@ class AdminController extends Controller
             ->with('success', "Seluruh suara ({$deletedVotes} suara) berhasil di-reset dan hak pilih DPT dibuka kembali.");
     }
 
-    // Export Rekapitulasi Suara ke CSV
+    // Export Rekapitulasi Suara & Proporsi per Kelas ke Excel (.xls) berwarna
     public function exportResults(Request $request)
     {
         $candidates = Candidate::withCount('votes')->orderBy('nomor_urut', 'asc')->get();
         $totalVotes = $candidates->sum('votes_count');
-        $filename = 'rekap-suara-evoting-'.now()->format('Ymd-His').'.csv';
+        $students = User::with('vote')
+            ->where('role', 'user')
+            ->orderBy('kelas', 'asc')
+            ->get();
 
-        AuditLog::record($request->user(), 'report.exported_results', 'Mengunduh rekapitulasi hasil suara (CSV).');
+        $filename = 'rekap-suara-evoting-' . now()->format('Ymd-His') . '.xls';
 
-        return response()->streamDownload(function () use ($candidates, $totalVotes) {
-            $handle = fopen('php://output', 'w');
-            fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, ['Nomor Urut', 'Calon Ketua', 'Calon Wakil', 'Jumlah Suara', 'Persentase (%)']);
+        AuditLog::record($request->user(), 'report.exported_results', 'Mengunduh rekapitulasi hasil suara & proporsi per kelas (Excel).');
+
+        return response()->streamDownload(function () use ($candidates, $totalVotes, $students) {
+            echo "\xEF\xBB\xBF";
+            echo '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">';
+            echo '<head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8"></head><body>';
+            echo '<table border="1" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-family:Arial,sans-serif;font-size:11pt;">';
+
+            // Bagian 1: Rekapitulasi Keseluruhan
+            echo '<tr><td colspan="4" style="background-color:#0F172A;color:#FFFFFF;font-weight:bold;">REKAPITULASI PEROLEHAN SUARA KESELURUHAN</td></tr>';
+            echo '<tr>';
+            foreach (['No. Urut', 'Pasangan Calon', 'Jumlah Suara', 'Persentase (%)'] as $col) {
+                echo '<th style="background-color:#FACC15;color:#1E293B;font-weight:bold;text-align:center;">' . e($col) . '</th>';
+            }
+            echo '</tr>';
 
             foreach ($candidates as $candidate) {
                 $percentage = $totalVotes > 0 ? round(($candidate->votes_count / $totalVotes) * 100, 2) : 0;
-                fputcsv($handle, [
-                    $candidate->formattedNumber(),
-                    $candidate->ketua_name,
-                    $candidate->wakil_name,
-                    $candidate->votes_count,
-                    $percentage,
-                ]);
+                echo '<tr>';
+                echo '<td style="text-align:center;">Paslon ' . e($candidate->formattedNumber()) . '</td>';
+                echo '<td>' . e($candidate->ketua_name . ' & ' . $candidate->wakil_name) . '</td>';
+                echo '<td style="text-align:right;font-weight:bold;">' . $candidate->votes_count . '</td>';
+                echo '<td style="text-align:right;">' . $percentage . '%</td>';
+                echo '</tr>';
             }
 
-            fputcsv($handle, ['', '', 'Total Suara Sah', $totalVotes, $totalVotes > 0 ? 100 : 0]);
-            fclose($handle);
+            echo '<tr style="background-color:#F1F5F9;font-weight:bold;">';
+            echo '<td colspan="2">Total Suara Sah Masuk</td>';
+            echo '<td style="text-align:right;">' . $totalVotes . '</td>';
+            echo '<td style="text-align:right;">' . ($totalVotes > 0 ? '100%' : '0%') . '</td>';
+            echo '</tr>';
+            echo '<tr><td colspan="4" style="border:none;height:14px;"></td></tr>';
+
+            // Bagian 2: Proporsi Suara per Kelas
+            echo '<tr><td colspan="4" style="background-color:#0F172A;color:#FFFFFF;font-weight:bold;">PROPORSI PEROLEHAN SUARA PER KELAS</td></tr>';
+
+            $groupedByKelas = $students->groupBy(fn ($s) => $s->kelas ?: 'Belum Ada Kelas');
+            foreach ($groupedByKelas as $kelasName => $members) {
+                $kelasTotalDpt = $members->count();
+                $kelasVotedCount = $members->where('has_voted', true)->count();
+                $kelasParticipation = $kelasTotalDpt > 0 ? round(($kelasVotedCount / $kelasTotalDpt) * 100, 1) : 0;
+
+                echo '<tr><td colspan="4" style="background-color:#E2E8F0;color:#0F172A;font-weight:bold;">KELAS: ' . e($kelasName) . ' — DPT: ' . $kelasTotalDpt . ' | Sudah Memilih: ' . $kelasVotedCount . ' (' . $kelasParticipation . '%)</td></tr>';
+                echo '<tr>';
+                foreach (['No. Urut', 'Pasangan Calon', 'Suara di Kelas', 'Proporsi di Kelas (%)'] as $col) {
+                    echo '<th style="background-color:#FACC15;color:#1E293B;font-weight:bold;text-align:center;">' . e($col) . '</th>';
+                }
+                echo '</tr>';
+
+                foreach ($candidates as $candidate) {
+                    $kelasVotes = $members->filter(fn ($m) => $m->vote && (int) $m->vote->candidate_id === (int) $candidate->id)->count();
+                    $kelasPct = $kelasVotedCount > 0 ? round(($kelasVotes / $kelasVotedCount) * 100, 2) : 0;
+
+                    echo '<tr>';
+                    echo '<td style="text-align:center;">Paslon ' . e($candidate->formattedNumber()) . '</td>';
+                    echo '<td>' . e($candidate->ketua_name . ' & ' . $candidate->wakil_name) . '</td>';
+                    echo '<td style="text-align:right;font-weight:bold;">' . $kelasVotes . '</td>';
+                    echo '<td style="text-align:right;">' . $kelasPct . '%</td>';
+                    echo '</tr>';
+                }
+
+                echo '<tr><td colspan="4" style="border:none;height:10px;"></td></tr>';
+            }
+
+            echo '</table></body></html>';
         }, $filename, [
-            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
         ]);
     }
 
