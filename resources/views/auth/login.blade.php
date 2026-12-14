@@ -110,10 +110,10 @@
 
                     <div>
                         <label for="nim" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-                            NIM / Username
+                            NIM atau Nama Lengkap
                         </label>
                         <input type="text" id="nim" name="nim" value="{{ old('nim') }}" required autofocus
-                               placeholder="Masukkan NIM Anda"
+                               placeholder="Masukkan NIM atau Nama Anda"
                                class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-slate-900 text-sm transition">
                     </div>
 

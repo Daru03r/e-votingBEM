@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\ElectionSetting;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -19,31 +20,31 @@ class AuthController extends Controller
         return view('auth.login', compact('electionSetting', 'votingStatus'));
     }
 
-    // Memproses login
+    // Memproses login (mendukung NIM atau Nama lengkap terdaftar)
     public function login(Request $request)
     {
         $credentials = $request->validate([
             'nim' => ['required', 'string'],
             'password' => ['required', 'string'],
         ], [
-            'nim.required' => 'NIM wajib diisi.',
+            'nim.required' => 'NIM atau Nama wajib diisi.',
             'password.required' => 'Password wajib diisi.',
         ]);
 
-        if (Auth::attempt($credentials)) {
-            $user = Auth::user();
+        $loginInput = trim($credentials['nim']);
 
-            // Cek jika mahasiswa sudah pernah memilih -> langsung tolak & logout
+        $user = User::where('nim', $loginInput)->first()
+            ?? User::whereRaw('LOWER(name) = ?', [mb_strtolower($loginInput)])->first();
+
+        if ($user && Hash::check($credentials['password'], $user->password)) {
+            // Cek jika mahasiswa sudah pernah memilih -> langsung tolak
             if ($user->role === 'user' && $user->has_voted) {
-                Auth::logout();
-                $request->session()->invalidate();
-                $request->session()->regenerateToken();
-
                 return back()->withErrors([
                     'nim' => 'Akun ini sudah menggunakan hak suaranya dan terkunci permanen.',
                 ])->onlyInput('nim');
             }
 
+            Auth::login($user);
             $request->session()->regenerate();
 
             if ($user->role === 'admin') {
@@ -54,7 +55,7 @@ class AuthController extends Controller
         }
 
         return back()->withErrors([
-            'nim' => 'NIM atau password yang Anda masukkan salah.',
+            'nim' => 'NIM/Nama atau password yang Anda masukkan salah.',
         ])->onlyInput('nim');
     }
 

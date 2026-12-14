@@ -31,6 +31,23 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_student_can_login_using_registered_name(): void
+    {
+        $student = User::factory()->create([
+            'nim' => '2024008',
+            'name' => 'Budi Santoso',
+            'password' => Hash::make('secret123'),
+        ]);
+
+        $response = $this->post('/login', [
+            'nim' => 'budi santoso',
+            'password' => 'secret123',
+        ]);
+
+        $response->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($student);
+    }
+
     public function test_admin_redirects_to_admin_dashboard_on_login(): void
     {
         $admin = User::factory()->admin()->create([
