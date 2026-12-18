@@ -49,6 +49,19 @@
                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
             </div>
 
+            <div>
+                <label for="mpmToken" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                    Token Khusus Pemilihan Ketua MPM (Opsional)
+                </label>
+                <input id="mpmToken" type="text" name="mpm_token"
+                       value="{{ old('mpm_token', $electionSetting->mpm_token) }}"
+                       placeholder="Contoh: MPM-2026-KHUSUS (kosongkan jika tidak digunakan)"
+                       class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <p class="text-[11px] text-slate-500 mt-1">
+                    Bagikan token ini hanya kepada angkatan/mahasiswa yang berhak memilih Ketua MPM.
+                </p>
+            </div>
+
             <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-4">
                 <div>
                     <p class="text-sm font-bold text-slate-900">Status Bilik Suara</p>

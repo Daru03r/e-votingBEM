@@ -143,7 +143,8 @@
                 </form>
 
                 <div class="pt-5 border-t border-slate-100 text-xs text-slate-400 space-y-1">
-                    <p>Setiap akun mahasiswa hanya memiliki 1 kali hak pilih.</p>
+                    <p><strong>Pemilihan BEM:</strong> login dengan NIM/Nama & password biasa.</p>
+                    <p><strong>Pemilihan Ketua MPM:</strong> gunakan <strong>Token Khusus MPM</strong> yang diberikan panitia KPUM.</p>
                     <p>Mengalami kendala login? Hubungi <strong class="text-slate-600">{{ $electionSetting->organizerName() }}</strong>.</p>
                 </div>
             </div>

@@ -81,7 +81,7 @@
                 {{ $electionSetting->periodLabel() }}
             </span>
             <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-md">
-                Surat Suara Elektronik
+                {{ ($votingType ?? 'bem') === 'mpm' ? 'Surat Suara Ketua MPM' : 'Surat Suara Elektronik BEM' }}
             </h1>
             <p class="text-slate-100/90 mt-2 text-sm leading-relaxed">
                 Pilih satu pasangan calon di bawah ini, centang pernyataan persetujuan, lalu klik <strong>Kirim Suara Sekarang</strong>.
@@ -117,8 +117,8 @@
                     @endphp
 
                     <label class="candidate-option relative flex items-center gap-4 p-4 rounded-2xl bg-white/95 backdrop-blur-md border-2 transition cursor-pointer shadow-lg {{ $isChecked ? 'border-amber-400 ring-4 ring-amber-400/30' : 'border-white/70 hover:border-indigo-300' }}"
-                           data-nomor="{{ $nomorFormatted }}"
-                           data-names="{{ $candidate->ketua_name }} & {{ $candidate->wakil_name }}"
+                           data-nomor="{{ (($votingType ?? 'bem') === 'mpm' ? 'CALON ' : 'PASLON ') . $nomorFormatted }}"
+                           data-names="{{ $candidate->displayNames() }}"
                            data-photo="{{ $fotoUrl }}">
                         <input type="radio"
                                name="candidate_id"
@@ -134,10 +134,12 @@
 
                         <div class="min-w-0 flex-grow">
                             <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-900 text-amber-300 mb-1">
-                                PASLON {{ $nomorFormatted }}
+                                {{ ($votingType ?? 'bem') === 'mpm' ? 'CALON' : 'PASLON' }} {{ $nomorFormatted }}
                             </span>
                             <p class="text-sm font-extrabold text-slate-900 truncate">{{ $candidate->ketua_name }}</p>
-                            <p class="text-xs font-semibold text-slate-500 truncate">& {{ $candidate->wakil_name }}</p>
+                            @if (filled($candidate->wakil_name))
+                                <p class="text-xs font-semibold text-slate-500 truncate">& {{ $candidate->wakil_name }}</p>
+                            @endif
                         </div>
 
                         <div class="w-6 h-6 rounded-full border-2 border-slate-300 peer-checked:border-indigo-600 peer-checked:bg-indigo-600 flex items-center justify-center shrink-0">
@@ -268,7 +270,7 @@
         }
 
         const card = selected.closest('.candidate-option');
-        document.getElementById('confirmPaslonNumber').textContent = 'PASLON ' + (card?.dataset.nomor || '');
+        document.getElementById('confirmPaslonNumber').textContent = card?.dataset.nomor || '';
         document.getElementById('confirmPaslonNames').textContent = card?.dataset.names || '';
         document.getElementById('confirmPaslonPhoto').src = card?.dataset.photo || '';
 

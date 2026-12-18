@@ -25,6 +25,7 @@ class User extends Authenticatable
         'password',
         'role',
         'has_voted',
+        'has_voted_mpm',
     ];
 
     protected $hidden = [
@@ -37,12 +38,28 @@ class User extends Authenticatable
         return [
             'password' => 'hashed',
             'has_voted' => 'boolean',
+            'has_voted_mpm' => 'boolean',
         ];
     }
 
     public function vote()
     {
-        return $this->hasOne(Vote::class);
+        return $this->hasOne(Vote::class)->where('election_type', 'bem');
+    }
+
+    public function votes()
+    {
+        return $this->hasMany(Vote::class);
+    }
+
+    public function hasVotedFor(string $type): bool
+    {
+        return $type === 'mpm' ? (bool) $this->has_voted_mpm : (bool) $this->has_voted;
+    }
+
+    public function mpmToken(): string
+    {
+        return $this->nim . 'MPM';
     }
 
     public function isAdmin(): bool

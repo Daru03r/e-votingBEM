@@ -13,6 +13,7 @@ class Candidate extends Model
     use HasFactory;
 
     protected $fillable = [
+        'election_type',
         'nomor_urut',
         'ketua_name',
         'wakil_name',
@@ -20,6 +21,20 @@ class Candidate extends Model
         'misi',
         'photo',
     ];
+
+    public function scopeOfType($query, string $type)
+    {
+        return $query->where('election_type', $type);
+    }
+
+    public function displayNames(): string
+    {
+        if ($this->election_type === 'mpm' || blank($this->wakil_name)) {
+            return $this->ketua_name;
+        }
+
+        return $this->ketua_name . ' & ' . $this->wakil_name;
+    }
 
     public function votes()
     {

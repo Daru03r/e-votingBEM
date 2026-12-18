@@ -11,14 +11,17 @@ class EnsureHasNotVoted
     public function handle(Request $request, Closure $next)
     {
         $user = Auth::user();
+        $votingType = $request->session()->get('voting_type', 'bem');
 
-        if ($user && $user->role === 'user' && $user->has_voted) {
+        if ($user && $user->role === 'user' && $user->hasVotedFor($votingType)) {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
+            $label = $votingType === 'mpm' ? 'Pemilihan Ketua MPM' : 'Pemilihan BEM';
+
             return redirect()->route('login')
-                ->withErrors(['nim' => 'Akun Anda sudah digunakan untuk memilih dan terkunci selaman pemilihan ini berlangsung.']);
+                ->withErrors(['nim' => "Akun Anda sudah digunakan untuk {$label} dan terkunci selamanya."]);
         }
 
         return $next($request);

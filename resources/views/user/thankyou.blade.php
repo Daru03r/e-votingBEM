@@ -31,7 +31,7 @@
             </span>
             <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Suara Anda Telah Tercatat</h1>
             <p class="text-slate-600 text-xs sm:text-sm mt-2 leading-relaxed">
-                Terima kasih telah menggunakan hak pilih Anda dalam <strong>{{ $electionSetting->title }}</strong>.
+                Terima kasih telah menggunakan hak pilih Anda dalam <strong>{{ session('vote_election_label', $electionSetting->title) }}</strong>.
             </p>
         </div>
 

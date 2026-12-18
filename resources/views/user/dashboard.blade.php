@@ -148,6 +148,16 @@
                 </div>
 
                 @if (auth()->user()->isAdmin())
+                    <div class="hidden sm:inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+                        <a href="{{ route('dashboard', ['type' => 'bem']) }}"
+                           class="px-2.5 py-1 rounded-md {{ ($votingType ?? 'bem') === 'bem' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900' }}">
+                            BEM
+                        </a>
+                        <a href="{{ route('dashboard', ['type' => 'mpm']) }}"
+                           class="px-2.5 py-1 rounded-md {{ ($votingType ?? 'bem') === 'mpm' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900' }}">
+                            MPM
+                        </a>
+                    </div>
                     <a href="{{ route('admin.dashboard') }}"
                        class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 sm:px-3.5 py-2 rounded-lg transition-colors">
                         <span>← Panel Admin</span>
@@ -198,7 +208,7 @@
             </div>
 
             <h1 class="text-3xl sm:text-4xl lg:text-[42px] font-extrabold text-white tracking-tight leading-tight drop-shadow-md">
-                {{ $electionSetting->title }}
+                {{ ($votingType ?? 'bem') === 'mpm' ? 'Pemilihan Ketua MPM' : $electionSetting->title }}
             </h1>
             <p class="text-slate-100/90 mt-3.5 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed drop-shadow-sm">
                 Klik salah satu kartu pasangan calon di bawah ini untuk memunculkan visi, misi, dan tombol voting langsung dari bawah foto kandidat.
@@ -274,23 +284,29 @@
                                  class="candidate-photo-img w-full h-full object-cover object-top">
                             <div class="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-slate-950/75 via-slate-950/25 to-transparent pointer-events-none"></div>
                             <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-lg text-xs font-extrabold bg-slate-900/90 text-white tracking-wide shadow-sm">
-                                PASLON {{ $nomorFormatted }}
+                                {{ ($votingType ?? 'bem') === 'mpm' ? 'CALON' : 'PASLON' }} {{ $nomorFormatted }}
                             </span>
                             <span class="absolute bottom-3 left-3.5 text-xs font-semibold text-white/95">
-                                Calon Ketua & Wakil BEM
+                                {{ ($votingType ?? 'bem') === 'mpm' ? 'Calon Ketua MPM' : 'Calon Ketua & Wakil BEM' }}
                             </span>
                         </div>
 
                         <!-- Nama Pasangan Calon & Indikator Klik -->
                         <div class="px-6 pt-5 pb-5 text-center">
                             <div class="mb-2">
-                                <span class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600">Calon Ketua BEM</span>
+                                <span class="block text-[11px] font-bold uppercase tracking-wider text-indigo-600">
+                                    {{ ($votingType ?? 'bem') === 'mpm' ? 'Calon Ketua MPM' : 'Calon Ketua BEM' }}
+                                </span>
                                 <h2 class="text-lg font-extrabold text-slate-900 leading-snug">{{ $candidate->ketua_name }}</h2>
                             </div>
-                            <div class="mb-4">
-                                <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Calon Wakil Ketua BEM</span>
-                                <h3 class="text-base font-bold text-slate-700 leading-snug">{{ $candidate->wakil_name }}</h3>
-                            </div>
+                            @if (($votingType ?? 'bem') === 'bem' && filled($candidate->wakil_name))
+                                <div class="mb-4">
+                                    <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Calon Wakil Ketua BEM</span>
+                                    <h3 class="text-base font-bold text-slate-700 leading-snug">{{ $candidate->wakil_name }}</h3>
+                                </div>
+                            @else
+                                <div class="mb-4"></div>
+                            @endif
 
                             <div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-100">
                                 <span data-toggle-label>Klik untuk Lihat Visi, Misi & Vote</span>
@@ -337,9 +353,9 @@
 
                                     <div class="pt-3 border-t border-slate-100" onclick="event.stopPropagation()">
                                         @if ($votingStatus['open'])
-                                            <a href="{{ route('voting.index', ['paslon' => $candidate->id]) }}"
+                                            <a href="{{ route('voting.index', ['paslon' => $candidate->id, 'type' => auth()->user()->isAdmin() ? ($votingType ?? 'bem') : null]) }}"
                                                class="w-full py-3 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm transition-colors flex items-center justify-center gap-2">
-                                                <span>Vote Paslon {{ $nomorFormatted }}</span>
+                                                <span>Vote {{ ($votingType ?? 'bem') === 'mpm' ? 'Calon' : 'Paslon' }} {{ $nomorFormatted }}</span>
                                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
                                                 </svg>

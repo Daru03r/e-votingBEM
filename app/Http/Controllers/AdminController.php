@@ -11,19 +11,38 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
-    // Halaman Utama Admin: Rekap Suara, Kandidat, DPT, Pengaturan & Audit Log
+    // Halaman Utama Admin: Rekap Suara (BEM/MPM), Kandidat, DPT, Pengaturan & Audit Log
     public function index(Request $request)
     {
-        $candidates = Candidate::withCount('votes')
+        $chartType = in_array($request->query('chart_type'), ['bem', 'mpm'], true)
+            ? $request->query('chart_type')
+            : 'bem';
+
+        $bemCandidates = Candidate::ofType('bem')
+            ->withCount('votes')
             ->orderBy('nomor_urut', 'asc')
             ->get();
 
-        $totalVotes = Vote::count();
+        $mpmCandidates = Candidate::ofType('mpm')
+            ->withCount('votes')
+            ->orderBy('nomor_urut', 'asc')
+            ->get();
+
+        $candidates = $bemCandidates->concat($mpmCandidates)->values();
+
+        $totalVotesBem = Vote::where('election_type', 'bem')->count();
+        $totalVotesMpm = Vote::where('election_type', 'mpm')->count();
+        $totalVotes = $chartType === 'mpm' ? $totalVotesMpm : $totalVotesBem;
+
         $totalVoters = User::where('role', 'user')->count();
         $votedCount = User::where('role', 'user')->where('has_voted', true)->count();
+        $votedMpmCount = Schema::hasColumn('users', 'has_voted_mpm')
+            ? User::where('role', 'user')->where('has_voted_mpm', true)->count()
+            : 0;
         $notVotedCount = max(0, $totalVoters - $votedCount);
         $participationRate = $totalVoters > 0 ? round(($votedCount / $totalVoters) * 100, 1) : 0.0;
 
@@ -110,10 +129,16 @@ class AdminController extends Controller
             : collect();
 
         return view('admin.dashboard', compact(
+            'chartType',
+            'bemCandidates',
+            'mpmCandidates',
             'candidates',
             'totalVotes',
+            'totalVotesBem',
+            'totalVotesMpm',
             'totalVoters',
             'votedCount',
+            'votedMpmCount',
             'notVotedCount',
             'participationRate',
             'voters',
@@ -130,18 +155,28 @@ class AdminController extends Controller
         ));
     }
 
-    // Tambah Kandidat Baru
+    // Tambah Kandidat Baru (BEM atau MPM)
     public function storeCandidate(Request $request)
     {
+        $electionType = in_array($request->input('election_type'), ['bem', 'mpm'], true)
+            ? $request->input('election_type')
+            : 'bem';
+
         $validated = $request->validate([
-            'nomor_urut' => ['required', 'integer', 'min:1', 'unique:candidates,nomor_urut'],
+            'election_type' => ['nullable', 'in:bem,mpm'],
+            'nomor_urut' => [
+                'required',
+                'integer',
+                'min:1',
+                Rule::unique('candidates', 'nomor_urut')->where('election_type', $electionType),
+            ],
             'ketua_name' => ['required', 'string', 'max:255'],
-            'wakil_name' => ['required', 'string', 'max:255'],
+            'wakil_name' => [$electionType === 'bem' ? 'required' : 'nullable', 'string', 'max:255'],
             'visi' => ['required', 'string'],
             'misi' => ['required', 'string'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
-            'nomor_urut.unique' => 'Nomor urut tersebut sudah digunakan kandidat lain.',
+            'nomor_urut.unique' => 'Nomor urut tersebut sudah digunakan kandidat lain pada kategori ini.',
             'photo.image' => 'File harus berupa gambar.',
             'photo.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
             'photo.max' => 'Ukuran foto maksimal 2 MB.',
@@ -154,38 +189,52 @@ class AdminController extends Controller
         }
 
         $candidate = Candidate::create([
+            'election_type' => $electionType,
             'nomor_urut' => $validated['nomor_urut'],
             'ketua_name' => $validated['ketua_name'],
-            'wakil_name' => $validated['wakil_name'],
+            'wakil_name' => $electionType === 'mpm' ? ($validated['wakil_name'] ?? null) : $validated['wakil_name'],
             'visi' => $validated['visi'],
             'misi' => $validated['misi'],
             'photo' => $photoPath,
         ]);
 
+        $typeLabel = strtoupper($electionType);
         AuditLog::record(
             $request->user(),
             'candidate.created',
-            "Menambahkan Paslon No. {$candidate->formattedNumber()} ({$candidate->ketua_name} & {$candidate->wakil_name}).",
+            "Menambahkan Kandidat {$typeLabel} No. {$candidate->formattedNumber()} ({$candidate->displayNames()}).",
             $candidate
         );
 
         return redirect()->route('admin.dashboard', ['tab' => 'kandidat'])
-            ->with('success', 'Kandidat baru berhasil ditambahkan dan langsung tampil di halaman Dashboard & Voting.');
+            ->with('success', "Kandidat {$typeLabel} baru berhasil ditambahkan.");
     }
 
     // Ganti / Edit Data Kandidat (Foto, Nama, Visi, Misi, Nomor Urut)
     public function updateCandidate(Request $request, Candidate $candidate)
     {
+        $electionType = in_array($request->input('election_type'), ['bem', 'mpm'], true)
+            ? $request->input('election_type')
+            : ($candidate->election_type ?? 'bem');
+
         $validated = $request->validate([
-            'nomor_urut' => ['required', 'integer', 'min:1', 'unique:candidates,nomor_urut,'.$candidate->id],
+            'election_type' => ['nullable', 'in:bem,mpm'],
+            'nomor_urut' => [
+                'required',
+                'integer',
+                'min:1',
+                Rule::unique('candidates', 'nomor_urut')
+                    ->where('election_type', $electionType)
+                    ->ignore($candidate->id),
+            ],
             'ketua_name' => ['required', 'string', 'max:255'],
-            'wakil_name' => ['required', 'string', 'max:255'],
+            'wakil_name' => [$electionType === 'bem' ? 'required' : 'nullable', 'string', 'max:255'],
             'visi' => ['required', 'string'],
             'misi' => ['required', 'string'],
             'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_photo' => ['nullable', 'boolean'],
         ], [
-            'nomor_urut.unique' => 'Nomor urut tersebut sudah dipakai kandidat lain.',
+            'nomor_urut.unique' => 'Nomor urut tersebut sudah dipakai kandidat lain pada kategori ini.',
             'photo.image' => 'File harus berupa gambar.',
             'photo.mimes' => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
             'photo.max' => 'Ukuran foto maksimal 2 MB.',
@@ -207,23 +256,25 @@ class AdminController extends Controller
         }
 
         $candidate->update([
+            'election_type' => $electionType,
             'nomor_urut' => $validated['nomor_urut'],
             'ketua_name' => $validated['ketua_name'],
-            'wakil_name' => $validated['wakil_name'],
+            'wakil_name' => $electionType === 'mpm' ? ($validated['wakil_name'] ?? null) : $validated['wakil_name'],
             'visi' => $validated['visi'],
             'misi' => $validated['misi'],
             'photo' => $photoPath,
         ]);
 
+        $typeLabel = strtoupper($electionType);
         AuditLog::record(
             $request->user(),
             'candidate.updated',
-            "Memperbarui Paslon No. {$candidate->formattedNumber()} ({$candidate->ketua_name} & {$candidate->wakil_name}).",
+            "Memperbarui Kandidat {$typeLabel} No. {$candidate->formattedNumber()} ({$candidate->displayNames()}).",
             $candidate
         );
 
         return redirect()->route('admin.dashboard', ['tab' => 'kandidat'])
-            ->with('success', 'Data Paslon No. '.$candidate->nomor_urut.' berhasil diperbarui.');
+            ->with('success', "Data Kandidat {$typeLabel} No. {$candidate->nomor_urut} berhasil diperbarui.");
     }
 
     // Hapus Kandidat
@@ -256,11 +307,13 @@ class AdminController extends Controller
             'institution_name' => ['nullable', 'string', 'max:255'],
             'organizer_name' => ['nullable', 'string', 'max:255'],
             'period' => ['nullable', 'string', 'max:100'],
+            'mpm_token' => ['nullable', 'string', 'min:4', 'max:100'],
             'is_voting_open' => ['nullable', 'boolean'],
             'voting_start_at' => ['nullable', 'date'],
             'voting_end_at' => ['nullable', 'date', 'after:voting_start_at'],
         ], [
             'title.required' => 'Judul pemilihan wajib diisi.',
+            'mpm_token.min' => 'Token MPM minimal 4 karakter.',
             'voting_end_at.after' => 'Waktu selesai pemilihan harus lebih akhir dari waktu mulai.',
         ]);
 
@@ -276,6 +329,11 @@ class AdminController extends Controller
             $payload['institution_name'] = trim((string) ($validated['institution_name'] ?? '')) ?: ElectionSetting::DEFAULT_INSTITUTION;
             $payload['organizer_name'] = trim((string) ($validated['organizer_name'] ?? '')) ?: ElectionSetting::DEFAULT_ORGANIZER;
             $payload['period'] = trim((string) ($validated['period'] ?? '')) ?: ElectionSetting::DEFAULT_PERIOD;
+        }
+
+        if (Schema::hasColumn('election_settings', 'mpm_token')) {
+            $rawToken = trim((string) ($validated['mpm_token'] ?? ''));
+            $payload['mpm_token'] = $rawToken !== '' ? $rawToken : null;
         }
 
         $setting->update($payload);
@@ -309,7 +367,10 @@ class AdminController extends Controller
         DB::transaction(function () use (&$deletedVotes) {
             $deletedVotes = Vote::count();
             Vote::query()->delete();
-            User::where('role', 'user')->update(['has_voted' => false]);
+            User::where('role', 'user')->update([
+                'has_voted' => false,
+                'has_voted_mpm' => false,
+            ]);
         });
 
         AuditLog::record(
@@ -322,10 +383,10 @@ class AdminController extends Controller
             ->with('success', "Seluruh suara ({$deletedVotes} suara) berhasil di-reset dan hak pilih DPT dibuka kembali.");
     }
 
-    // Export Rekapitulasi Suara & Proporsi per Kelas ke Excel (.xls) berwarna
+    // Export Rekapitulasi Suara BEM & Proporsi per Kelas ke Excel (.xls) berwarna
     public function exportResults(Request $request)
     {
-        $candidates = Candidate::withCount('votes')->orderBy('nomor_urut', 'asc')->get();
+        $candidates = Candidate::ofType('bem')->withCount('votes')->orderBy('nomor_urut', 'asc')->get();
         $totalVotes = $candidates->sum('votes_count');
         $students = User::with('vote')
             ->where('role', 'user')

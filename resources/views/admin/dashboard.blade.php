@@ -319,6 +319,17 @@
         }
     }
 
+    function toggleWakilField(prefix) {
+        const select = document.getElementById(prefix + 'ElectionType');
+        const wrapper = document.getElementById(prefix + 'WakilWrapper');
+        const input = document.getElementById(prefix + 'WakilInput');
+        if (!select || !wrapper || !input) return;
+        const isMpm = select.value === 'mpm';
+        wrapper.classList.toggle('hidden', isMpm);
+        input.required = !isMpm;
+        if (isMpm) input.value = '';
+    }
+
     function previewSelectedPhoto(input, imgId) {
         const preview = document.getElementById(imgId);
         if (!preview || !input.files || !input.files[0]) {
@@ -409,8 +420,8 @@
     // Inisialisasi Grafik Admin (Chart.js)
     window.adminCharts = {};
     if (typeof Chart !== 'undefined') {
-        const candidateLabels = @json($candidates->map(fn ($c) => 'Paslon ' . $c->formattedNumber() . ' (' . $c->ketua_name . ')')->values());
-        const candidateVotes = @json($candidates->pluck('votes_count')->values());
+        const candidateLabels = @json(($chartType === 'mpm' ? $mpmCandidates : $bemCandidates)->map(fn ($c) => 'Paslon ' . $c->formattedNumber() . ' (' . $c->ketua_name . ')')->values());
+        const candidateVotes = @json(($chartType === 'mpm' ? $mpmCandidates : $bemCandidates)->pluck('votes_count')->values());
         const palette = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
 
         const barCtx = document.getElementById('resultsBarChart');

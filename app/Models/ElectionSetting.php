@@ -21,6 +21,7 @@ class ElectionSetting extends Model
         'institution_name',
         'organizer_name',
         'period',
+        'mpm_token',
         'is_voting_open',
         'voting_start_at',
         'voting_end_at',

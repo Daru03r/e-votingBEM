@@ -121,4 +121,56 @@ class VotingFlowTest extends TestCase
 
         $this->assertSame(0, Vote::count());
     }
+
+    public function test_student_can_login_and_vote_for_mpm_using_mpm_token_without_affecting_bem(): void
+    {
+        ElectionSetting::current()->update(['mpm_token' => 'MPM-KHUSUS-2026']);
+
+        $student = User::factory()->create([
+            'nim' => '2024777',
+            'password' => bcrypt('2024777'),
+        ]);
+
+        $bemCandidate = Candidate::factory()->create(['election_type' => 'bem', 'nomor_urut' => 1]);
+        $mpmCandidate = Candidate::factory()->create([
+            'election_type' => 'mpm',
+            'nomor_urut' => 1,
+            'ketua_name' => 'Calon Ketua MPM Satu',
+            'wakil_name' => null,
+        ]);
+
+        // Login menggunakan token MPM yang diatur Admin
+        $this->post('/login', [
+            'nim' => '2024777',
+            'password' => 'MPM-KHUSUS-2026',
+        ])->assertRedirect('/dashboard');
+
+        $this->get(route('dashboard'))
+            ->assertStatus(200)
+            ->assertSee('Pemilihan Ketua MPM')
+            ->assertSee($mpmCandidate->ketua_name)
+            ->assertDontSee($bemCandidate->ketua_name);
+
+        // Kirim suara MPM
+        $this->post(route('vote.store'), [
+            'candidate_id' => $mpmCandidate->id,
+            'agreement' => '1',
+        ])->assertRedirect(route('vote.success'));
+
+        $this->assertGuest();
+        $this->assertTrue($student->fresh()->has_voted_mpm);
+        $this->assertFalse($student->fresh()->has_voted);
+
+        // Login MPM kedua kalinya ditolak
+        $this->post('/login', [
+            'nim' => '2024777',
+            'password' => 'MPM-KHUSUS-2026',
+        ])->assertSessionHasErrors('nim');
+
+        // Login BEM masih bisa dilakukan karena hak suara BEM terpisah
+        $this->post('/login', [
+            'nim' => '2024777',
+            'password' => '2024777',
+        ])->assertRedirect('/dashboard');
+    }
 }

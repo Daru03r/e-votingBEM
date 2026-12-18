@@ -1,13 +1,27 @@
 <section class="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-5">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-100 pb-5">
         <div>
-            <h2 class="text-lg font-extrabold text-slate-900">Grafik & Statistik Perolehan Suara</h2>
+            <h2 class="text-lg font-extrabold text-slate-900">
+                Grafik & Statistik Perolehan Suara ({{ strtoupper($chartType) }})
+            </h2>
             <p class="text-xs text-slate-500 mt-1">
-                Visualisasi real-time hasil pemilihan untuk <strong>{{ $electionSetting->title }}</strong> ({{ $electionSetting->periodLabel() }}).
+                Visualisasi real-time hasil pemilihan {{ $chartType === 'mpm' ? 'Ketua MPM' : 'Ketua & Wakil Ketua BEM' }} ({{ $electionSetting->periodLabel() }}).
             </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
+            <!-- Pilihan Grafik BEM / MPM -->
+            <div class="inline-flex rounded-lg border border-slate-300 bg-slate-100 p-0.5">
+                <a href="{{ route('admin.dashboard', ['tab' => 'ringkasan', 'chart_type' => 'bem']) }}"
+                   class="px-3 py-1.5 rounded-md text-xs font-bold transition-colors {{ $chartType === 'bem' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900' }}">
+                    Grafik BEM ({{ $totalVotesBem }})
+                </a>
+                <a href="{{ route('admin.dashboard', ['tab' => 'ringkasan', 'chart_type' => 'mpm']) }}"
+                   class="px-3 py-1.5 rounded-md text-xs font-bold transition-colors {{ $chartType === 'mpm' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900' }}">
+                    Grafik MPM ({{ $totalVotesMpm }})
+                </a>
+            </div>
+
             <a href="{{ route('admin.export.results') }}"
                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 transition-colors">
                 Export Rekap Suara (Excel)
@@ -20,7 +34,8 @@
     </div>
 
     @php
-        $leadingCandidate = $candidates->sortByDesc('votes_count')->first();
+        $chartCandidates = $chartType === 'mpm' ? $mpmCandidates : $bemCandidates;
+        $leadingCandidate = $chartCandidates->sortByDesc('votes_count')->first();
         $leadingPct = ($leadingCandidate && $totalVotes > 0)
             ? round(($leadingCandidate->votes_count / $totalVotes) * 100, 1)
             : 0;
@@ -41,12 +56,14 @@
         </div>
 
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Paslon Unggul Sementara</p>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                {{ $chartType === 'mpm' ? 'Calon Unggul Sementara' : 'Paslon Unggul Sementara' }}
+            </p>
             @if ($leadingCandidate && $totalVotes > 0)
                 <p class="text-base font-extrabold text-slate-900 mt-1 truncate">
-                    Paslon {{ $leadingCandidate->formattedNumber() }} ({{ $leadingPct }}%)
+                    {{ $chartType === 'mpm' ? 'Calon' : 'Paslon' }} {{ $leadingCandidate->formattedNumber() }} ({{ $leadingPct }}%)
                 </p>
-                <p class="text-xs text-slate-500 mt-0.5 truncate">{{ $leadingCandidate->ketua_name }} & {{ $leadingCandidate->wakil_name }}</p>
+                <p class="text-xs text-slate-500 mt-0.5 truncate">{{ $leadingCandidate->displayNames() }}</p>
             @else
                 <p class="text-base font-bold text-slate-400 mt-1">Belum ada suara</p>
                 <p class="text-xs text-slate-400 mt-0.5">Menunggu pemilih</p>
@@ -62,9 +79,9 @@
         </div>
     </div>
 
-    @if ($candidates->isEmpty())
+    @if ($chartCandidates->isEmpty())
         <div class="text-center py-8 text-sm text-slate-500">
-            Belum ada kandidat terdaftar. Tambahkan kandidat pada tab <strong>Kelola Kandidat</strong>.
+            Belum ada kandidat {{ strtoupper($chartType) }} terdaftar. Tambahkan kandidat pada tab <strong>Kelola Kandidat</strong>.
         </div>
     @else
         <!-- Grafik Perolehan Suara -->

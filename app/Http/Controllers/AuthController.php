@@ -32,26 +32,46 @@ class AuthController extends Controller
         ]);
 
         $loginInput = trim($credentials['nim']);
+        $electionSetting = ElectionSetting::current();
 
         $user = User::where('nim', $loginInput)->first()
             ?? User::whereRaw('LOWER(name) = ?', [mb_strtolower($loginInput)])->first();
 
-        if ($user && Hash::check($credentials['password'], $user->password)) {
-            // Cek jika mahasiswa sudah pernah memilih -> langsung tolak
-            if ($user->role === 'user' && $user->has_voted) {
-                return back()->withErrors([
-                    'nim' => 'Akun ini sudah menggunakan hak suaranya dan terkunci permanen.',
-                ])->onlyInput('nim');
+        if ($user) {
+            // Login khusus Pemilihan Ketua MPM menggunakan token MPM yang diatur oleh Admin
+            $mpmToken = trim((string) ($electionSetting->mpm_token ?? ''));
+            if ($user->role === 'user' && $mpmToken !== '' && hash_equals($mpmToken, $credentials['password'])) {
+                if ($user->has_voted_mpm) {
+                    return back()->withErrors([
+                        'nim' => 'Akun ini sudah menggunakan hak suaranya untuk Pemilihan Ketua MPM dan terkunci permanen.',
+                    ])->onlyInput('nim');
+                }
+
+                Auth::login($user);
+                $request->session()->regenerate();
+                $request->session()->put('voting_type', 'mpm');
+
+                return redirect()->intended('/dashboard');
             }
 
-            Auth::login($user);
-            $request->session()->regenerate();
+            if (Hash::check($credentials['password'], $user->password)) {
+                // Cek jika mahasiswa sudah pernah memilih BEM -> langsung tolak
+                if ($user->role === 'user' && $user->has_voted) {
+                    return back()->withErrors([
+                        'nim' => 'Akun ini sudah menggunakan hak suaranya untuk Pemilihan BEM dan terkunci permanen.',
+                    ])->onlyInput('nim');
+                }
 
-            if ($user->role === 'admin') {
-                return redirect()->intended('/admin/dashboard');
+                Auth::login($user);
+                $request->session()->regenerate();
+                $request->session()->put('voting_type', 'bem');
+
+                if ($user->role === 'admin') {
+                    return redirect()->intended('/admin/dashboard');
+                }
+
+                return redirect()->intended('/dashboard');
             }
-
-            return redirect()->intended('/dashboard');
         }
 
         return back()->withErrors([
